@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#060814">
+<title>Kolo štěstí</title>
+<style>
+html,body{margin:0;height:100%;background:#060814;color:#f4f6ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:grid;place-items:center;padding:20px;box-sizing:border-box}
+form{width:min(360px,100%);text-align:center}
+h1{font-weight:400;font-size:34px;margin:0 0 6px;color:#fff;text-shadow:0 0 6px #ff2e63,0 0 18px #ff2e63,0 0 38px #ff2e63}
+p{color:#a9b0d6;margin:0 0 22px;font-size:15px}
+input{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:14px 16px;border-radius:14px;border:1px solid #2a3160;background:#0d1230;color:#fff;outline:none}
+input:focus{border-color:#7df9ff;box-shadow:0 0 0 3px rgba(125,249,255,.25)}
+button{margin-top:14px;width:100%;font:inherit;font-size:18px;font-weight:600;padding:14px;border:0;border-radius:14px;background:#ff2e63;color:#fff;cursor:pointer;box-shadow:0 0 18px rgba(255,46,99,.55)}
+button:disabled{opacity:.6}
+label{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;color:#a9b0d6;font-size:14px}
+label input{width:auto}
+#err{color:#ff6a8a;min-height:22px;margin-top:12px;font-size:14px}
+</style>
+</head>
+<body>
+<form id="f" hidden>
+  <h1>Kolo štěstí</h1>
+  <p>Zadej heslo</p>
+  <input id="pw" type="password" autocomplete="current-password" aria-label="Heslo" required>
+  <label><input id="rem" type="checkbox" checked> Zapamatovat na tomto zařízení</label>
+  <button id="go">Otevřít</button>
+  <div id="err" role="alert"></div>
+</form>
+<script>
+(async()=>{
+const K="kolo-stesti-pass",f=document.getElementById("f"),pw=document.getElementById("pw"),err=document.getElementById("err"),go=document.getElementById("go");
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let blob=null;
+async function getBlob(){if(!blob){const r=await fetch("data.json?v=1797340977",{cache:"no-cache"});blob=await r.json()}return blob}
+async function open(pass){
+  const b=await getBlob(),te=new TextEncoder();
+  const base=await crypto.subtle.importKey("raw",te.encode(pass),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:ub64(b.salt),iterations:b.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(b.iv)},key,ub64(b.ct));
+  return new TextDecoder().decode(pt);
+}
+function show(html){document.open();document.write(html);document.close()}
+const saved=localStorage.getItem(K);
+if(saved){try{show(await open(saved));return}catch(e){localStorage.removeItem(K)}}
+f.hidden=false;pw.focus();
+f.onsubmit=async e=>{e.preventDefault();go.disabled=true;err.textContent="";
+  try{const h=await open(pw.value);if(document.getElementById("rem").checked)localStorage.setItem(K,pw.value);show(h)}
+  catch(x){err.textContent=blob?"Špatné heslo":"Nepodařilo se načíst, zkontroluj internet";go.disabled=false;pw.select()}};
+})();
+</script>
+</body>
+</html>
