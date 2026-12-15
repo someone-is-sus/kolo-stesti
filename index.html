@@ -36,7 +36,7 @@ label input{width:auto}
 const K="kolo-stesti-pass",f=document.getElementById("f"),pw=document.getElementById("pw"),err=document.getElementById("err"),go=document.getElementById("go");
 const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let blob=null;
-async function getBlob(){if(!blob){const r=await fetch("data.json?v=1797341292",{cache:"no-cache"});blob=await r.json()}return blob}
+async function getBlob(){if(!blob){const r=await fetch("data.json?v=1797341411",{cache:"no-cache"});blob=await r.json()}return blob}
 async function open(pass){
   const b=await getBlob(),te=new TextEncoder();
   const base=await crypto.subtle.importKey("raw",te.encode(pass),"PBKDF2",false,["deriveKey"]);
